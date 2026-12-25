@@ -122,7 +122,7 @@ Primer naloge za agenta: *»Razvij US-03 po skillu feature-spec.«*
 | [`CLAUDE.md`](CLAUDE.md) | Vstopna točka za Claude Code; vključi `AGENTS.md` (`@AGENTS.md`). |
 | [`.claude/settings.json`](.claude/settings.json) | Varnostne omejitve (`deny`: `.env`, zasebni ključi, `rm -rf`, `git push --force` …; `ask`: migracije, workflowi, odvisnosti, commit/push) in hook. |
 | [`.claude/hooks/lint-changed-file.mjs`](.claude/hooks/lint-changed-file.mjs) | Hook, ki po vsakem urejanju datoteke zažene ESLint (backend) ali oxlint (frontend, `mcp-server/src/`) za spremenjeno datoteko. |
-| [`.claude/skills/`](.claude/skills) | Ponovljivi postopki: `feature-spec` (spec → plan → tasks → implementacija), `add-api-endpoint`, `write-tests`, `write-adr`. |
+| [`.claude/skills/`](.claude/skills) | Ponovljivi postopki: `feature-spec` (spec → plan → tasks → implementacija), `add-api-endpoint`, `write-tests`, `write-adr`, `spec-compliance` (pregled skladnosti združenega PR s specifikacijami in ADR-ji, poročila v [`docs/reviews/`](docs/reviews)). |
 | [`.mcp.json`](.mcp.json) | MCP strežniki: `playwright` (brskalnik za preverjanje UI, omejen na `localhost:5173` in `localhost:3000`) in `nailbabe` (lasten strežnik iz `mcp-server/`; poverilnice agentovega računa iz okoljskih spremenljivk prek `${...}`). |
 | [`mcp-server/`](mcp-server) | Lasten MCP strežnik `nailbabe` (TypeScript, stdio): orodja `search_salons`, `get_salon`, `list_my_services` (branje, dovoljena) in `create_service` (pisanje, s potrditvijo) ter vir `nailbabe://data-model`; kliče REST API z ločenim agentovim računom ([ADR 0010](docs/adr/0010-mcp-streznik-prek-rest-api.md)). |
 | [`docs/specs/`](docs/specs) | Specifikacije funkcionalnosti, razvitih z agentom (`spec.md`, `plan.md`, `tasks.md`). |
@@ -173,6 +173,15 @@ npm ci
 npm run lint:quality            # ESLint z MegaLinterjevo konfiguracijo nad vso kodo
 npx mega-linter-runner@10.2.0 --flavor javascript   # celoten MegaLinter (potreben Docker)
 ```
+
+### Varnostni pregled konfiguracije agenta (Snyk Agent Scan)
+
+Ločen workflow [`.github/workflows/agent-scan.yml`](.github/workflows/agent-scan.yml) teče ob pull requestu v `main` **samo**, če PR spremeni konfiguracijo agenta: `**/SKILL.md`, `.claude/skills/**`, `.claude/settings.json`, `.claude/hooks/**`, `.mcp.json`, `.github/mcp.json`, `AGENTS.md` ali `CLAUDE.md`. Snyk Agent Scan (`snyk-agent-scan`, fiksirana različica) pregleda konkretni poti `.mcp.json` (strežniki MCP) in `.claude/skills` (skilli).
+
+- Strežniki MCP se **ne zaženejo**: pregled teče brez `--dangerously-run-mcp-servers` in brez terminala (`stdin` iz `/dev/null`), zato orodje vsak strežnik zavrne in pregleda samo statično konfiguracijo. Zastavica `--ci` ni uporabljena, ker jo orodje dovoli samo skupaj z zagonom strežnikov.
+- Odločitev o padcu sprejme workflow iz JSON izpisa: pade pri tveganju z oceno ≥ 600 (HIGH, CRITICAL) ali pri napaki pregleda (npr. dosežena dnevna omejitev brezplačnega Snyka).
+- Rezultat objavi kot komentar na PR (ob ponovnem zagonu ga posodobi), JSON in dnevnik pa shrani kot artefakt `agent-scan-results`.
+- Potrebuje GitHub Secret `SNYK_TOKEN` (API žeton iz https://app.snyk.io/account).
 
 ### E2E-testi
 

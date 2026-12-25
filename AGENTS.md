@@ -121,6 +121,7 @@ Po vsakem `Edit`/`Write` datoteke v `backend/` (`.js`), `frontend/src/` (`.ts`, 
 - `add-api-endpoint` – nova končna točka na backendu (route + controller + test + `lib/api.ts`).
 - `write-tests` – pisanje Vitest testov po konvencijah projekta.
 - `write-adr` – zapis nove arhitekturne odločitve.
+- `spec-compliance` – po združitvi PR v `main` pregled skladnosti sprememb s specifikacijo, uporabniško zgodbo in ADR-ji; poročilo v `docs/reviews/pr-<N>-skladnost.md` (samo branje, issue samo s potrditvijo).
 
 ## MCP (`.mcp.json`)
 

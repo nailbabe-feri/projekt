@@ -57,3 +57,7 @@ Thumbs.db
 
 # Osnutki opisov PR (prilepijo se v PR na GitHubu)
 docs/specs/*/pr-description.md
+
+# Rezultati Snyk Agent Scan
+agent-scan.json
+agent-scan.log

@@ -1,0 +1,156 @@
+name: Agent config scan
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "**/SKILL.md"
+      - ".claude/skills/**"
+      - ".claude/settings.json"
+      - ".claude/hooks/**"
+      - ".mcp.json"
+      - ".github/mcp.json"
+      - "AGENTS.md"
+      - "CLAUDE.md"
+
+permissions: {}
+
+jobs:
+  agent-scan:
+    name: agent-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      AGENT_SCAN_VERSION: 0.7.5
+      SCAN_TARGETS: .mcp.json .claude/skills
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Snyk Agent Scan
+        run: pip install "snyk-agent-scan==${AGENT_SCAN_VERSION}"
+
+      - name: Scan skills and MCP config (MCP servers are not started)
+        id: scan
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          set +e
+          timeout 600 snyk-agent-scan scan ${SCAN_TARGETS} --json < /dev/null > agent-scan.json 2> agent-scan.log
+          code=$?
+          set -e
+          echo "exit_code=${code}" >> "$GITHUB_OUTPUT"
+          echo "Snyk Agent Scan exit code: ${code}"
+          cat agent-scan.log
+
+      - name: Upload scan results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-scan-results
+          path: |
+            agent-scan.json
+            agent-scan.log
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Evaluate results and comment on pull request
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          EXIT_CODE: ${{ steps.scan.outputs.exit_code }}
+        with:
+          script: |
+            const fs = require('fs')
+            const marker = '<!-- agent-scan-results -->'
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
+            const targets = process.env.SCAN_TARGETS.split(' ').map((t) => `\`${t}\``).join(', ')
+            const exitCode = Number(process.env.EXIT_CODE)
+            const BLOCKING_SCORE = 600
+            const level = (score) =>
+              score >= 1000 ? 'CRITICAL' : score >= 600 ? 'HIGH' : score >= 300 ? 'MEDIUM' : 'LOW'
+
+            let report = null
+            try {
+              report = JSON.parse(fs.readFileSync('agent-scan.json', 'utf8'))
+            } catch (error) {
+              core.warning(`agent-scan.json ni veljaven JSON: ${error.message}`)
+            }
+
+            const components = []
+            const risks = []
+            const failures = []
+            const notStarted = []
+
+            const collect = (path, kind, entry) => {
+              components.push(`${kind} \`${entry.name}\``)
+              for (const [risk, details] of Object.entries(entry.risk_indexes ?? {})) {
+                risks.push({ path, kind, name: entry.name, risk, score: details.score ?? 0, evidence: details.evidence ?? '' })
+              }
+              if (entry.error) {
+                if (entry.error.category === 'user_declined') notStarted.push(entry.name)
+                else if (entry.error.is_failure) failures.push(`${kind} \`${entry.name}\`: ${entry.error.message}`)
+              }
+            }
+
+            for (const response of report?.scan_path_responses ?? []) {
+              if (response.error?.is_failure) failures.push(`\`${response.path}\`: ${response.error.message}`)
+              for (const server of response.server_risks ?? []) collect(response.path, 'MCP strežnik', server)
+              for (const skill of response.skill_risks ?? []) collect(response.path, 'Skill', skill)
+            }
+
+            const blocking = risks.filter((r) => r.score >= BLOCKING_SCORE)
+            const scanFailed = !report || ![0, 1].includes(exitCode)
+            const failed = scanFailed || blocking.length > 0 || failures.length > 0
+
+            const lines = [
+              marker,
+              `## ${failed ? '❌' : '✅'} Snyk Agent Scan: pregled skillov in konfiguracije MCP`,
+              '',
+              `Pregledano: ${targets} · snyk-agent-scan ${process.env.AGENT_SCAN_VERSION} · strežniki MCP se **ne** zaženejo (brez \`--dangerously-run-mcp-servers\`).`,
+              '',
+              `**Komponente (${components.length}):** ${components.join(', ') || '–'}`,
+              '',
+            ]
+            if (risks.length) {
+              lines.push('| Raven | Komponenta | Tveganje | Ocena | Dokaz |', '|---|---|---|---:|---|')
+              for (const r of risks.sort((a, b) => b.score - a.score)) {
+                const evidence = r.evidence.replace(/\s+/g, ' ').replace(/\|/g, '\\|').slice(0, 200)
+                lines.push(`| ${r.score >= BLOCKING_SCORE ? '❌' : '⚠️'} ${level(r.score)} | ${r.kind} \`${r.name}\` | \`${r.risk}\` | ${r.score} | ${evidence} |`)
+              }
+              lines.push('')
+            } else if (report) {
+              lines.push('Ni najdenih tveganj.', '')
+            }
+            if (notStarted.length) {
+              lines.push(`ℹ️ Strežniki MCP, ki niso bili zagnani (statični pregled, pričakovano): ${notStarted.map((n) => `\`${n}\``).join(', ')}`, '')
+            }
+            if (failures.length) {
+              lines.push('**Napake pregleda:**', ...failures.map((f) => `- ${f}`), '')
+            }
+            if (scanFailed) {
+              lines.push(`**Pregled se ni izvedel pravilno** (izhodna koda ${process.env.EXIT_CODE || 'ni znana'}). Podrobnosti so v dnevniku artefakta.`, '')
+            }
+            lines.push(`Pregled pade pri tveganju z oceno ≥ ${BLOCKING_SCORE} (HIGH, CRITICAL) ali pri napaki pregleda. Rezultati: artefakt \`agent-scan-results\` · 🔗 [zagon](${runUrl})`)
+            const body = lines.join('\n')
+
+            const { data: comments } = await github.rest.issues.listComments({
+              ...context.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            })
+            const existing = comments.find((c) => c.body?.includes(marker))
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body })
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body })
+            }
+            await core.summary.addRaw(body).write()
+
+            if (failed) core.setFailed('Snyk Agent Scan je našel tveganja ali se ni izvedel pravilno.')
