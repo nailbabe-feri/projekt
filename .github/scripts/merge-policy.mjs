@@ -42,10 +42,11 @@ const issueReasons = (issue) => {
   return reasons
 }
 
-export const humanReasons = ({ labels, issues, sensitiveFiles }) => [
+export const humanReasons = ({ labels, issues, sensitiveFiles, removedFromQueue }) => [
   ...(labels.includes(NEEDS_HUMAN) ? [NEEDS_HUMAN] : []),
   ...(issues.length === 0 ? ["PR ni povezan z issuejem"] : issues.flatMap(issueReasons)),
   ...(sensitiveFiles.length > 0 ? [`občutljive datoteke (${sensitiveFiles.length})`] : []),
+  ...(removedFromQueue ? ["PR je izpadel iz Merge Queue"] : []),
 ]
 
 const result = (state, description, autoMerge = false) => ({
@@ -103,6 +104,7 @@ const createCollector = ({ github, repo, patterns }) => {
         repository(owner: $owner, name: $repo) {
           pullRequest(number: $number) {
             isInMergeQueue
+            timelineItems(itemTypes: [REMOVED_FROM_MERGE_QUEUE_EVENT], first: 1) { nodes { __typename } }
             closingIssuesReferences(first: 20) { nodes { number repository { nameWithOwner } } }
           }
         }
@@ -143,7 +145,10 @@ const createCollector = ({ github, repo, patterns }) => {
     return {
       number,
       sha: pr.head.sha,
-      queued: linked.isInMergeQueue || Boolean(pr.auto_merge),
+      nodeId: pr.node_id,
+      inQueue: linked.isInMergeQueue,
+      autoMergeEnabled: Boolean(pr.auto_merge),
+      removedFromQueue: linked.timelineItems.nodes.length > 0,
       draft: pr.draft,
       labels: pr.labels.map((label) => label.name),
       trustedHumanAuthor: await canWrite(pr.user),
@@ -181,12 +186,15 @@ export const run = async ({ github, context, core, codeownersPath }) => {
 
   const open = await github.paginate(github.rest.pulls.list, { ...repo, state: "open", base: "main", per_page: 100 })
   const toMerge = []
+  const toDequeue = []
   for (const { number } of open) {
     const pr = await collect(number)
     const decision = decide(pr)
     await publish(pr.sha, decision.state, decision.description)
     core.info(`#${number} ${pr.sha.slice(0, 7)}: ${decision.state} – ${decision.description}`)
-    if (decision.autoMerge && !pr.queued) toMerge.push(`${number} ${pr.sha}`)
+    if (decision.autoMerge && !pr.inQueue && !pr.autoMergeEnabled) toMerge.push(`${number} ${pr.sha}`)
+    if (decision.state !== "success" && pr.inQueue) toDequeue.push(pr.nodeId)
   }
   core.setOutput("to_merge", toMerge.join("\n"))
+  core.setOutput("to_dequeue", toDequeue.join("\n"))
 }

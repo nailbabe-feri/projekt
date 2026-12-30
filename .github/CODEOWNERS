@@ -10,6 +10,7 @@ eslint.config.js @oneInSlo
 .oxlintrc.json @oneInSlo
 vitest.config.js @oneInSlo
 vitest.config.ts @oneInSlo
+/frontend/vite.config.ts @oneInSlo
 /e2e/playwright.config.ts @oneInSlo
 
 # Agent
@@ -27,5 +28,12 @@ Dockerfile @oneInSlo
 /backend/db/migrations/ @oneInSlo
 /backend/scripts/migrate.js @oneInSlo
 
-# Avtentikacija
+# Avtentikacija in zaščita poti
 /backend/src/middleware/ @oneInSlo
+/backend/src/routes/ @oneInSlo
+/backend/src/controllers/user.controller.js @oneInSlo
+/frontend/src/auth/ @oneInSlo
+/frontend/src/context/AuthContext.tsx @oneInSlo
+
+# Generirane komponente
+/frontend/src/components/ui/ @oneInSlo

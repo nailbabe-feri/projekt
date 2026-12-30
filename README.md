@@ -199,7 +199,7 @@ Odprt issue reši agent [Pullfrog](https://pullfrog.com) ([ADR 0011](docs/adr/00
 | Feature, `size:large`, `needs-human`, občutljive datoteke ali PR brez issueja | človekova potrditev (*Approve*) **zadnjega** commita, nato ga človek doda v vrsto |
 | PR človeka s pravico pisanja | uspešen CI, združi ga človek |
 
-Občutljive datoteke določa [`.github/CODEOWNERS`](.github/CODEOWNERS). Merge Queue pred združitvijo ponovno požene CI in `merge-policy` (dogodek `merge_group`). Človek lahko kadarkoli poseže: z *Request changes* ali oznako `needs-human` združitev ustavi, z *Approve* pa jo sprosti.
+Občutljive datoteke določa [`.github/CODEOWNERS`](.github/CODEOWNERS). Merge Queue pred združitvijo ponovno požene CI in `merge-policy` (dogodek `merge_group`). Človek lahko kadarkoli poseže: z *Request changes* ali oznako `needs-human` združitev ustavi (PR agenta, ki je že v vrsti, se iz nje odstrani), z *Approve* pa jo sprosti. PR, ki izpade iz vrste, samodejno ne gre več vanjo, dokler ga ne potrdi človek. Pri PR iz forka je po potrditvi treba workflow *Merge policy* zagnati ročno.
 
 Logika je v [`.github/scripts/`](.github/scripts) in ima teste (`node --test ".github/scripts/*.test.mjs"`). Workflowa potrebujeta GitHub Secret `AGENT_LOOP_TOKEN` (fine-grained žeton za ta repozitorij, dovoljenja *Contents*, *Pull requests*, *Issues* in *Actions*: read and write), ker dogodki vgrajenega `GITHUB_TOKEN` praviloma ne sprožijo drugih workflowov.
 

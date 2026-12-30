@@ -16,6 +16,7 @@ const agentPr = (overrides = {}) => ({
   labels: [],
   issues: [issue()],
   sensitiveFiles: [],
+  removedFromQueue: false,
   review: "success",
   draft: false,
   trustedHumanAuthor: false,
@@ -43,6 +44,7 @@ describe("decide", () => {
     "PR brez issueja": { issues: [] },
     "needs-human na PR": { labels: ["needs-human"] },
     "needs-human na issueju": { issues: [issue({ labels: ["size:small", "needs-human"] })] },
+    "PR je izpadel iz vrste": { removedFromQueue: true },
     "občutljiva datoteka": { sensitiveFiles: [".github/workflows/ci-cd.yml"] },
   }
   for (const [name, overrides] of Object.entries(requiresHuman)) {
@@ -128,6 +130,12 @@ describe("CODEOWNERS", () => {
     "frontend/.env.example",
     "backend/eslint.config.js",
     "e2e/.oxlintrc.json",
+    "backend/src/controllers/user.controller.js",
+    "backend/src/routes/salon.routes.js",
+    "frontend/src/context/AuthContext.tsx",
+    "frontend/src/auth/ProtectedRoute.tsx",
+    "frontend/vite.config.ts",
+    "frontend/src/components/ui/button.tsx",
   ]) {
     it(`občutljiva: ${file}`, () => assert.deepEqual(findSensitiveFiles([file], patterns), [file]))
   }

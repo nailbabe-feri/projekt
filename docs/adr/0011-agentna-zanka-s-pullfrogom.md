@@ -17,7 +17,7 @@ Izbrana možnost: **Pullfrog in lastna preverba `merge-policy`**. Vgrajena samod
 
 * Pregled je ločen zagon z drugim modelom, rezultat je check `pullfrog-approval`.
 * `merge-policy` je commit status in edina obvezna preverba zanke. Obvezen ni neposredno `pullfrog-approval`, ker ga na začasni veji Merge Queue nihče ne objavi in bi se vrsta ustavila.
-* `agent-fix` šteje poskuse z oznakami v komentarjih PR, dovoli dva in nato doda `needs-human`. Pullfrogovi samodejni popravki so izklopljeni, da števca ne obidejo.
+* `agent-fix` šteje poskuse z oznakami v komentarjih PR, dovoli dva in nato doda `needs-human`. Popravek zahteva s komentarjem `@pullfrog`, ker Pullfrog izbiro modela prebere pri omembah, ne pa pri neposrednem zagonu workflowa. Pullfrogovi samodejni popravki so izklopljeni, da števca ne obidejo.
 * Oba workflowa se prožita ob koncu Pullfrogovega zagona (`workflow_run`), ker se `check_run` na commitih, povezanih z GitHub Actions, po dokumentaciji ne sproži. Skripti se vedno prebereta iz `main`, zato ju PR ne more spremeniti zase.
 * Seznam občutljivih datotek je samo v `CODEOWNERS`.
 * Repozitorij je v organizaciji, ker je Merge Queue na voljo za javne repozitorije organizacij.

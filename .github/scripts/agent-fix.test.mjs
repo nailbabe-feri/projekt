@@ -67,6 +67,7 @@ describe("parseAttempts", () => {
 describe("buildPrompt", () => {
   it("navede PR, vejo, poskus in padle preverbe", () => {
     const prompt = buildPrompt({ number: 23, branch: "fix/sidebar", attempt: 1, failed: ["lint", "e2e"] })
+    assert.ok(prompt.startsWith("@pullfrog "))
     for (const part of ["#23", "fix/sidebar", "1 od 2", "lint, e2e"]) assert.ok(prompt.includes(part))
   })
 })

@@ -36,7 +36,7 @@ export const nextAction = ({ sha, labels, ciFinished, failed, attempts }) => {
 
 export const buildPrompt = ({ number, branch, attempt, failed }) =>
   [
-    `Popravi obstoječi pull request #${number} na veji ${branch}. To je poskus ${attempt} od ${MAX_ATTEMPTS}.`,
+    `@pullfrog popravi obstoječi pull request #${number} na veji ${branch}. To je poskus ${attempt} od ${MAX_ATTEMPTS}.`,
     `Neuspešne preverbe na zadnjem commitu: ${failed.join(", ")}.`,
     "Upoštevaj razdelek »Avtonomni način« v AGENTS.md.",
     "1. Preberi dnevnike neuspešnih preverb in vse nerazrešene niti pregleda na tem PR.",
@@ -45,7 +45,6 @@ export const buildPrompt = ({ number, branch, attempt, failed }) =>
     `4. Commit pushaj na isto vejo ${branch}. Ne odpiraj novega PR.`,
     "5. V nitih, ki si jih popravil, odgovori s kratko razlago in jih označi kot razrešene.",
     "Če težave ne moreš odpraviti, ničesar ne pushaj in v komentarju na PR napiši, kaj mora odločiti človek.",
-    "--opus",
   ].join("\n")
 
 export const run = async ({ github, context, core }) => {
@@ -66,6 +65,7 @@ export const run = async ({ github, context, core }) => {
     (pr) => pr.user.login === AGENT_LOGIN && pr.head.repo?.full_name === `${repo.owner}/${repo.repo}`,
   )
 
+  const handovers = []
   for (const pr of agentPulls) {
     const sha = pr.head.sha
     const checkRuns = await github.paginate(github.rest.checks.listForRef, { ...repo, ref: sha, per_page: 100 })
@@ -91,12 +91,12 @@ export const run = async ({ github, context, core }) => {
         : `🛑 **Agent se je ustavil:** ${action.reason}. Neuspešno: ${failed.join(", ")}. Delo prevzame človek (\`${NEEDS_HUMAN}\`).`
     await github.rest.issues.createComment({ ...repo, issue_number: pr.number, body })
 
-    core.setOutput("action", action.type)
-    core.setOutput("number", pr.number)
     if (action.type === "fix") {
-      core.setOutput("name", `Popravek PR #${pr.number} (${action.attempt}/${MAX_ATTEMPTS})`)
+      core.setOutput("fix_number", pr.number)
       core.setOutput("prompt", buildPrompt({ number: pr.number, branch: pr.head.ref, attempt: action.attempt, failed }))
+      break
     }
-    return
+    handovers.push(pr.number)
   }
+  core.setOutput("handovers", handovers.join("\n"))
 }

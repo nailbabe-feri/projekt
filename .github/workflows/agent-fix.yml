@@ -41,21 +41,24 @@ jobs:
             const { run } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/agent-fix.mjs`)
             await run({ github, context, core })
 
-      - name: Start Pullfrog fix
-        if: steps.decide.outputs.action == 'fix'
-        env:
-          GH_TOKEN: ${{ secrets.AGENT_LOOP_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          PROMPT: ${{ steps.decide.outputs.prompt }}
-          RUN_NAME: ${{ steps.decide.outputs.name }}
-        run: |
-          gh workflow run pullfrog.yml --ref main -f prompt="$PROMPT" -f name="$RUN_NAME"
-          sleep 20
-
       - name: Hand over to a human
-        if: steps.decide.outputs.action == 'handover'
+        if: steps.decide.outputs.handovers != ''
         env:
           GH_TOKEN: ${{ secrets.AGENT_LOOP_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          NUMBER: ${{ steps.decide.outputs.number }}
-        run: gh api --method POST "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=needs-human"
+          HANDOVERS: ${{ steps.decide.outputs.handovers }}
+        run: |
+          while read -r number; do
+            gh api --method POST "repos/$GH_REPO/issues/$number/labels" -f "labels[]=needs-human"
+          done <<< "$HANDOVERS"
+
+      - name: Ask Pullfrog for a fix
+        if: always() && steps.decide.outputs.fix_number != ''
+        env:
+          GH_TOKEN: ${{ secrets.AGENT_LOOP_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ steps.decide.outputs.fix_number }}
+          PROMPT: ${{ steps.decide.outputs.prompt }}
+        run: |
+          gh pr comment "$NUMBER" --body "$PROMPT"
+          sleep 20

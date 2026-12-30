@@ -54,6 +54,20 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TO_MERGE: ${{ steps.policy.outputs.to_merge }}
         run: |
+          failed=0
           while read -r number sha; do
-            gh pr merge "$number" --auto --match-head-commit "$sha"
+            gh pr merge "$number" --auto --match-head-commit "$sha" || failed=1
           done <<< "$TO_MERGE"
+          exit "$failed"
+
+      - name: Remove blocked pull requests from the merge queue
+        if: always() && steps.policy.outputs.to_dequeue != ''
+        env:
+          GH_TOKEN: ${{ secrets.AGENT_LOOP_TOKEN }}
+          TO_DEQUEUE: ${{ steps.policy.outputs.to_dequeue }}
+        run: |
+          failed=0
+          while read -r id; do
+            gh api graphql -f id="$id" -f query='mutation($id: ID!) { dequeuePullRequest(input: { id: $id }) { clientMutationId } }' || failed=1
+          done <<< "$TO_DEQUEUE"
+          exit "$failed"
