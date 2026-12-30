@@ -1,5 +1,5 @@
 <!-- Pravilo: povezave na datoteke v repozitoriju zapiši kot polne GitHub URL-je do veje
-     (https://github.com/oneInSlo/projekt/blob/<veja>/<pot>), ker se relativne povezave v opisu PR ne razrešijo. -->
+     (https://github.com/nailbabe-feri/projekt/blob/<veja>/<pot>), ker se relativne povezave v opisu PR ne razrešijo. -->
 
 ## Povzetek
 

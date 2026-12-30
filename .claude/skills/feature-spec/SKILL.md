@@ -5,7 +5,7 @@ description: Razvoj nove funkcionalnosti ali uporabniške zgodbe (US-xx) po spec
 
 # Specifikacijski tok za novo funkcionalnost
 
-Delo poteka v štirih fazah. **Po vsaki od faz 1–3 se ustavi in počakaj, da uporabnik dokument pregleda in potrdi.** Ne skači naprej.
+Delo poteka v štirih fazah. **Po vsaki od faz 1–3 se ustavi in počakaj, da uporabnik dokument pregleda in potrdi.** Ne skači naprej. Izjema je avtonomni način (Pullfrog): tam faze izvedeš zaporedoma po razdelku *Avtonomni način* v AGENTS.md.
 
 ## 0. Priprava
 

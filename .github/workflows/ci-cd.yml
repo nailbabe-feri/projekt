@@ -3,6 +3,7 @@ name: CI/CD
 on:
   pull_request:
     branches: [main]
+  merge_group:
   push:
     branches: [main]
 
@@ -105,6 +106,9 @@ jobs:
           cache-dependency-path: |
             backend/package-lock.json
             frontend/package-lock.json
+
+      - name: Test agent loop scripts
+        run: node --test ".github/scripts/*.test.mjs"
 
       - name: Install backend dependencies
         working-directory: backend
