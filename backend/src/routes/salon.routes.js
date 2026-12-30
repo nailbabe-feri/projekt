@@ -2,6 +2,7 @@ import { Router } from "express"
 const router = Router();
 import { createSalon, searchSalons, getCategories, getRegions, getMySalon, getAllSalons, getSalonProfile, updateSalon, deleteSalon, requireSalonOwner } from "../controllers/salon.controller.js";
 import { createService, getMySalonServices } from "../controllers/service.controller.js";
+import { createSlot, deleteSlot } from "../controllers/slot.controller.js";
 import authenticateToken from "../middleware/auth.middleware.js";
 
 router.get("/categories", getCategories);
@@ -11,6 +12,8 @@ router.get("/get-categories", authenticateToken, getCategories)
 router.get("/my-salon", authenticateToken, getMySalon)
 router.get("/my-salon/services", authenticateToken, getMySalonServices)
 router.post("/my-salon/services", authenticateToken, createService)
+router.post("/my-salon/services/:serviceId/slots", authenticateToken, createSlot)
+router.delete("/my-salon/services/:serviceId/slots/:slotId", authenticateToken, deleteSlot)
 router.get("/find-salon", authenticateToken, searchSalons)
 router.get("/all", authenticateToken, getAllSalons)
 router.get("/:id", authenticateToken, getSalonProfile)

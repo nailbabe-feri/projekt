@@ -4,6 +4,8 @@ import {
   apiFetch,
   createSalon,
   createService,
+  createServiceSlot,
+  deleteServiceSlot,
   getMySalonServices,
   getSalonProfile,
   getSalonRegions,
@@ -230,5 +232,44 @@ describe("service API helpers", () => {
 
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 400, message: "name is required" })
+  })
+})
+
+describe("slot API helpers", () => {
+  it("createServiceSlot posts the date and time to the service with the bearer token", async () => {
+    const slot = { id: "sl1", start_time: "2027-01-15T09:00:00.000Z" }
+    fetchMock.mockResolvedValue(jsonResponse({ message: "Slot created successfully", slot }, 201))
+    const payload = { date: "2027-01-15", time: "10:00" }
+
+    const data = await createServiceSlot("sv1", payload, "token")
+
+    expect(data.slot).toEqual(slot)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(String(url)).toMatch(/\/salons\/my-salon\/services\/sv1\/slots$/)
+    expect(init?.method).toBe("POST")
+    expect(JSON.parse(String(init?.body))).toEqual(payload)
+    expect(init?.headers).toMatchObject({ Authorization: "Bearer token" })
+  })
+
+  it("createServiceSlot throws an ApiError with status 409 for a duplicate slot", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ message: "This slot already exists for the service" }, 409))
+
+    const error = await createServiceSlot("sv1", { date: "2027-01-15", time: "10:00" }, "token").catch(
+      (e: unknown) => e
+    )
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 409, message: "This slot already exists for the service" })
+  })
+
+  it("deleteServiceSlot deletes the slot of the service with the bearer token", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ message: "Slot deleted successfully" }))
+
+    await deleteServiceSlot("sv1", "a/b", "token")
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(String(url)).toMatch(/\/salons\/my-salon\/services\/sv1\/slots\/a%2Fb$/)
+    expect(init?.method).toBe("DELETE")
+    expect(init?.headers).toMatchObject({ Authorization: "Bearer token" })
   })
 })

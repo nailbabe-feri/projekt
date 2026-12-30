@@ -3,13 +3,19 @@ const MAX_DURATION_MINUTES = 480;
 const MAX_INT = 2147483647;
 const PRICE_PATTERN = /^\d{1,8}(\.\d{1,2})?$/;
 
-export const SERVICE_LIST_SQL = `SELECT sv.id, sv.name, sv.duration_minutes, sv.price, sv.category_id, c.name AS category_name
+export const SERVICE_LIST_SQL = `SELECT sv.id, sv.name, sv.duration_minutes, sv.price, sv.category_id, c.name AS category_name,
+     COALESCE(
+       (SELECT json_agg(json_build_object('id', a.id, 'start_time', a.start_time) ORDER BY a.start_time)
+        FROM availability_slot a
+        WHERE a.service_id = sv.id AND a.start_time > NOW()),
+       '[]'::json
+     ) AS slots
    FROM service sv
    JOIN category c ON c.id = sv.category_id
    WHERE sv.salon_id = $1
    ORDER BY c.name, sv.name, sv.id`;
 
-async function findManagerSalon(req) {
+export async function findManagerSalon(req) {
   const result = await req.db.query(
     `SELECT s.id FROM salon s
      JOIN salon_manager sm ON sm.id = s.manager_id
@@ -98,7 +104,8 @@ export const createService = async function (req, res) {
          VALUES ($1, $2, $3, $4, $5)
          RETURNING id, name, duration_minutes, price, category_id
        )
-       SELECT i.id, i.name, i.duration_minutes, i.price, i.category_id, c.name AS category_name
+       SELECT i.id, i.name, i.duration_minutes, i.price, i.category_id, c.name AS category_name,
+              '[]'::json AS slots
        FROM inserted i
        JOIN category c ON c.id = i.category_id`,
       [salon.id, value.categoryId, value.name, value.duration, value.price]

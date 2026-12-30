@@ -179,6 +179,8 @@ Povezovalna entiteta, ki določa, kateri artisti lahko izvajajo posamezno storit
 
 **Opomba:** sistem mora preprečiti prekrivanje terminov istega artista. Ob rezervaciji backend preveri, da storitev pripada salonu artista in da jo artist izvaja.
 
+**Opomba:** dejanska tabela `availability_slot` (migracija [`009_create_availability_slot.sql`](../backend/db/migrations/009_create_availability_slot.sql)) je vezana na storitev (`service_id`) namesto na artista in nima stolpcev `end_time` in `status`; razlogi so v [ADR 0012](adr/0012-prosti-termini-vezani-na-storitev.md). Podvojen začetek pri isti storitvi prepreči `UNIQUE (service_id, start_time)`.
+
 ---
 
 ### 3.11 Reservations

@@ -142,7 +142,7 @@ Cevovod je definiran v [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.y
 | **build** | Namesti odvisnosti z npm cachingom, preveri sintakso backenda in zgradi frontend (`tsc -b` + `vite build`). Rezultate shrani kot artefakta `frontend-dist` in `backend-build`. |
 | **test** | Zažene teste z Vitest za backend in frontend ter poročilo o pokritosti kode shrani kot artefakt `coverage-reports`. Če pade kateri koli test, pade cevovod. |
 | **mcp-server** | Lint (oxlint), build (`tsc`) in testi MCP strežnika iz `mcp-server/`. |
-| **e2e** | Zažene PostgreSQL kot service container, izvede migracije, zgradi frontend in požene 6 E2E-testov s Playwright (`e2e/`, Chromium), ki sami zaženeta backend in frontend. Če test pade, pade job; videoposnetki neuspelih testov se naložijo kot artefakt `e2e-failed-test-videos`, HTML poročilo s tracei pa kot `e2e-playwright-report`. Na pull requestu job objavi (in ob naslednjem zagonu posodobi) komentar z rezultati testov in povezavo do videoposnetkov. |
+| **e2e** | Zažene PostgreSQL kot service container, izvede migracije, zgradi frontend in požene 7 E2E-testov s Playwright (`e2e/`, Chromium), ki sami zaženeta backend in frontend. Če test pade, pade job; videoposnetki neuspelih testov se naložijo kot artefakt `e2e-failed-test-videos`, HTML poročilo s tracei pa kot `e2e-playwright-report`. Na pull requestu job objavi (in ob naslednjem zagonu posodobi) komentar z rezultati testov in povezavo do videoposnetkov. |
 | **megalinter** | Samo na pull requestu: MegaLinter ([`.mega-linter.yml`](.mega-linter.yml)) s petimi preverjanji (glej [Analiza kode](#analiza-kode-megalinter)). Če katero pade, pade job in pull requesta ni mogoče združiti. Rezultate objavi kot komentar na PR, poročila pa shrani kot artefakt `megalinter-reports`. |
 | **deploy** | Izvede se samo ob pushu na `main` in samo, če uspejo vsi prejšnji jobi. Uporabi artefakte iz joba `build`: zažene migracije baze na Neon, artefakt backenda zapakira v Docker sliko (`ghcr.io`) in jo namesti na Render, artefakt frontenda pa naloži na Netlify. |
 
@@ -205,7 +205,7 @@ Logika je v [`.github/scripts/`](.github/scripts) in ima teste (`node --test ".g
 
 ### E2E-testi
 
-Testi v [`e2e/tests/`](e2e/tests) pokrivajo glavne uporabniške tokove: registracijo in prijavo stranke, ustvarjanje salona s sliko, objavo storitve, iskanje salona z ogledom profila, navigacijo s strani za povabilo nail artista ter zaščito strani glede na prijavo in vlogo. Vsak test si ustvari lastne uporabnike z unikatnimi e-naslovi, zato jih lahko poganjamo na bazi z obstoječimi podatki.
+Testi v [`e2e/tests/`](e2e/tests) pokrivajo glavne uporabniške tokove: registracijo in prijavo stranke, ustvarjanje salona s sliko, objavo storitve, objavo prostih terminov, iskanje salona z ogledom profila, navigacijo s strani za povabilo nail artista ter zaščito strani glede na prijavo in vlogo. Vsak test si ustvari lastne uporabnike z unikatnimi e-naslovi, zato jih lahko poganjamo na bazi z obstoječimi podatki.
 
 Lokalni zagon (baza, backend in frontend morajo teči, testi jih uporabijo; brskalnik je Microsoft Edge):
 
