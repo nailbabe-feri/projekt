@@ -13,6 +13,7 @@ const serviceRow = {
   price: '35.00',
   category_id: 2,
   category_name: 'Gel in akrilni nohti',
+  slots: [],
 };
 const validBody = { name: 'Gel lak', duration_minutes: 60, price: 35, category_id: 2 };
 
@@ -34,6 +35,7 @@ describe('createService', () => {
     expect(managerSql).toContain('sm.user_id = $1');
     expect(managerParams).toEqual([userId]);
     expect(insertSql).toContain('INSERT INTO service');
+    expect(insertSql).toContain("'[]'::json AS slots");
     expect(insertParams).toEqual([salonId, 2, 'Gel lak', 60, '35']);
     expect(res.status).toHaveBeenCalledWith(201);
     expect(res.json).toHaveBeenCalledWith({ message: 'Service created successfully', service: serviceRow });
@@ -212,6 +214,17 @@ describe('getMySalonServices', () => {
     expect(listParams).toEqual([salonId]);
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({ services: [serviceRow] });
+  });
+
+  it('selects only future slots of each service in ascending order', async () => {
+    const db = mockDb(salonRows, { rows: [serviceRow] });
+
+    await getMySalonServices(request(db, undefined), mockRes());
+
+    const [listSql] = db.query.mock.calls[1];
+    expect(listSql).toContain('a.service_id = sv.id AND a.start_time > NOW()');
+    expect(listSql).toContain('ORDER BY a.start_time');
+    expect(listSql).toContain("'[]'::json");
   });
 
   it('returns 403 when the user is not a manager with a salon', async () => {

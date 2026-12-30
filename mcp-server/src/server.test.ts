@@ -74,7 +74,7 @@ describe('createServer – tools and resources', () => {
     const [content] = contents;
     const text = 'text' in content ? content.text : '';
     expect(contents[0].mimeType).toBe('text/markdown');
-    for (const table of ['## salon', '## nail_artist', '## service', '## category', '## regions']) {
+    for (const table of ['## salon', '## nail_artist', '## service', '## availability_slot', '## category', '## regions']) {
       expect(text).toContain(table);
     }
     expect(text).toContain('| region_id | INT |');

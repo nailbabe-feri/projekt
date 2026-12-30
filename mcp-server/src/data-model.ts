@@ -2,7 +2,7 @@ export const DATA_MODEL_URI = 'nailbabe://data-model';
 
 export const DATA_MODEL_MARKDOWN = `# NailBabe data model (salons and services)
 
-Source of truth: SQL migrations in backend/db/migrations (001-008). PostgreSQL 16.
+Source of truth: SQL migrations in backend/db/migrations (001-009). PostgreSQL 16.
 All IDs are UUID (gen_random_uuid()) except category.id and regions.id (SERIAL).
 
 ## salon
@@ -55,6 +55,16 @@ Indexes: partial indexes on (name, id), category_id, region_id and a trigram ind
 
 Index: service_salon_id_idx (salon_id). Services use the shared category table (ADR 0009).
 
+## availability_slot
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | PK |
+| service_id | UUID | NOT NULL, FK service(id) ON DELETE CASCADE |
+| start_time | TIMESTAMPTZ | NOT NULL; the slot ends after service.duration_minutes |
+| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
+
+Unique: (service_id, start_time). Slots belong to a service, not to a nail artist (ADR 0012). Past slots stay in the table, but the API returns only future ones.
+
 ## category
 | Column | Type | Constraints |
 |---|---|---|
@@ -76,6 +86,7 @@ IDs above are the order of the seed inserts; on a database where rows were added
 ## Relationships
 - salon_manager 1 - 0..1 salon (salon.manager_id UNIQUE); salon_manager.user_id -> "user".id
 - salon 1 - * nail_artist, salon 1 - * service
+- service 1 - * availability_slot
 - category 1 - * salon, category 1 - * service
 - regions 1 - * salon
 
@@ -83,4 +94,5 @@ IDs above are the order of the seed inserts; on a database where rows were added
 - search_salons: active salons joined with category and regions (category_name, region_name).
 - get_salon: one active salon with artists (active nail_artist rows) and services.
 - list_my_services, create_service: service rows of the salon whose manager is the agent account.
+- Services in all of these results include slots: future availability_slot rows as { id, start_time }, ascending.
 `;

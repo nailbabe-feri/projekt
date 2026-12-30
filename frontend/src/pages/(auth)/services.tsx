@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router"
 import { ChevronDown } from "lucide-react"
 import { AppSidebar } from "../../components/app-sidebar"
 import { ServiceList } from "../../components/service-list"
+import { SlotManager } from "../../components/slot-manager"
 import { Button, buttonVariants } from "../../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
 import { Field, FieldError, FieldGroup, FieldLabel } from "../../components/ui/field"
@@ -17,6 +18,7 @@ import {
   getSalonCategories,
   type SalonCategory,
   type SalonService,
+  type ServiceSlot,
 } from "../../lib/api"
 import {
   MAX_SERVICE_DURATION,
@@ -79,6 +81,16 @@ export default function Services() {
     )
   }
 
+  function updateSlots(serviceId: string, slots: ServiceSlot[]) {
+    setState((current) => {
+      if (current.status !== "ready") return current
+      const services = current.services.map((service) =>
+        service.id === serviceId ? { ...service, slots } : service
+      )
+      return { ...current, services }
+    })
+  }
+
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -92,7 +104,7 @@ export default function Services() {
           <div className="space-y-1">
             <h2 className="text-2xl font-bold tracking-tight">Storitve</h2>
             <p className="text-sm text-muted-foreground">
-              Objavite storitve salona. Prikazane bodo v razdelku Storitve in cenik na profilu salona.
+              Objavite storitve salona in njihove proste termine. Prikazani bodo v razdelku Storitve in cenik na profilu salona.
             </p>
           </div>
 
@@ -123,7 +135,12 @@ export default function Services() {
                 </CardHeader>
                 <CardContent>
                   {state.services.length ? (
-                    <ServiceList services={state.services} />
+                    <ServiceList
+                      services={state.services}
+                      renderSlots={(service) => (
+                        <SlotManager service={service} accessToken={accessToken} onChange={updateSlots} />
+                      )}
+                    />
                   ) : (
                     <p className="text-sm text-muted-foreground">Salon še nima objavljenih storitev</p>
                   )}

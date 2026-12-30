@@ -64,8 +64,8 @@ Strežnik vsa diagnostična sporočila piše na stderr, ker je stdout rezerviran
 | Orodje | Vrsta | Klic API-ja | Vhod | Izhod |
 |---|---|---|---|---|
 | `search_salons` | branje | `GET /salons/find-salon` | neobvezno: `name`, `category` (ID ali naziv), `region` (ID ali naziv), `limit` 1–50, `offset` ≥ 0 | `{ salons, limit, offset, hasMore }` |
-| `get_salon` | branje | `GET /salons/:id` | `salon_id` (UUID) | `{ salon: { …, artists, services } }` |
-| `list_my_services` | branje | `GET /salons/my-salon/services` | – | `{ services }` salona agentovega računa |
+| `get_salon` | branje | `GET /salons/:id` | `salon_id` (UUID) | `{ salon: { …, artists, services } }`; vsaka storitev ima `slots` (prihodnji prosti termini) |
+| `list_my_services` | branje | `GET /salons/my-salon/services` | – | `{ services }` salona agentovega računa; vsaka storitev ima `slots` |
 | `create_service` | **pisanje** | `POST /salons/my-salon/services` | `name` (1–150), `duration_minutes` (celo število 1–480), `price` (število s piko, ≥ 0, največ 2 decimalki, npr. `35.5`), `category_id` | `{ message, service }` |
 
 Vhode preveri zod že pred klicem API-ja; backend ostane dokončna kontrola (npr. neobstoječa kategorija → `NailBabe API error (400): Invalid category_id`). Napake API-ja in nedosegljiv backend orodje vrne kot rezultat z `isError`, strežnik pa teče naprej.
@@ -76,7 +76,7 @@ Vhode preveri zod že pred klicem API-ja; backend ostane dokončna kontrola (npr
 
 | URI | Vsebina |
 |---|---|
-| `nailbabe://data-model` | Markdown opis tabel `salon`, `nail_artist`, `service`, `category` in `regions` po migracijah `001`–`008` (stolpci, omejitve, povezave, ID-ji kategorij in regij) |
+| `nailbabe://data-model` | Markdown opis tabel `salon`, `nail_artist`, `service`, `availability_slot`, `category` in `regions` po migracijah `001`–`009` (stolpci, omejitve, povezave, ID-ji kategorij in regij) |
 
 Vir je zapisan ročno v `src/data-model.ts`. Ob novi migraciji, ki spremeni te tabele, ga posodobite (in test v `src/server.test.ts`).
 

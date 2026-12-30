@@ -59,8 +59,8 @@ export function createServer(client: ApiMethods): McpServer {
       description:
         'Read-only. Returns the profile of one active salon by its UUID (GET /salons/:id) as ' +
         '{ salon: { ...salon fields, artists: [...], services: [...] } }. artists are active nail artists ' +
-        '(display_name, specialty, bio, experience_years); services have name, duration_minutes, price (EUR string) ' +
-        'and category_name. Returns a 404 error when the salon does not exist or is inactive.',
+        '(display_name, specialty, bio, experience_years); services have name, duration_minutes, price (EUR string), ' +
+        'category_name and slots (future free slots with id and start_time). Returns a 404 error when the salon does not exist or is inactive.',
       inputSchema: getSalonShape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -74,7 +74,8 @@ export function createServer(client: ApiMethods): McpServer {
       description:
         'Read-only. Lists services of the salon managed by the agent account (GET /salons/my-salon/services). ' +
         'Takes no parameters. Returns { services: [...] } sorted by category and name; each service has id, name, ' +
-        'duration_minutes, price (EUR string), category_id and category_name. An empty list means the salon has no services.',
+        'duration_minutes, price (EUR string), category_id, category_name and slots (future free slots with id and ' +
+        'start_time). An empty list means the salon has no services.',
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     () => run(() => client.listMyServices())
@@ -102,7 +103,7 @@ export function createServer(client: ApiMethods): McpServer {
     {
       title: 'NailBabe data model',
       description:
-        'Tables salon, nail_artist, service, category and regions as defined by the backend migrations, ' +
+        'Tables salon, nail_artist, service, availability_slot, category and regions as defined by the backend migrations, ' +
         'with columns, constraints, relationships and seed IDs for categories and regions.',
       mimeType: 'text/markdown',
     },

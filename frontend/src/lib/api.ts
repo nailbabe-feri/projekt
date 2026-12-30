@@ -77,6 +77,11 @@ export interface SalonArtist {
   experience_years: number | null
 }
 
+export interface ServiceSlot {
+  id: string
+  start_time: string
+}
+
 export interface SalonService {
   id: string
   name: string
@@ -84,6 +89,12 @@ export interface SalonService {
   price: string
   category_id: number
   category_name: string
+  slots: ServiceSlot[]
+}
+
+export interface CreateSlotPayload {
+  date: string
+  time: string
 }
 
 export interface CreateServicePayload {
@@ -150,6 +161,20 @@ export function createService(payload: CreateServicePayload, accessToken: string
     body: JSON.stringify(payload),
     accessToken,
   })
+}
+
+export function createServiceSlot(serviceId: string, payload: CreateSlotPayload, accessToken: string) {
+  return apiFetch<{ message: string; slot: ServiceSlot }>(
+    `/salons/my-salon/services/${encodeURIComponent(serviceId)}/slots`,
+    { method: "POST", body: JSON.stringify(payload), accessToken }
+  )
+}
+
+export function deleteServiceSlot(serviceId: string, slotId: string, accessToken: string) {
+  return apiFetch<{ message: string }>(
+    `/salons/my-salon/services/${encodeURIComponent(serviceId)}/slots/${encodeURIComponent(slotId)}`,
+    { method: "DELETE", accessToken }
+  )
 }
 
 export function getSalonCategories() {
