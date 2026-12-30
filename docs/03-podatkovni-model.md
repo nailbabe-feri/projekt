@@ -144,6 +144,8 @@ Povezovalna entiteta, ki določa, kateri artisti lahko izvajajo posamezno storit
 
 **Indeksi:** `salon_id`, `category_id`.
 
+**Opomba:** dejanska tabela `service` (migracija [`008_create_service.sql`](../backend/db/migrations/008_create_service.sql)) nima stolpcev `description`, `currency`, `is_active` in `updated_at`; razlogi so v [`plan.md` specifikacije 002](specs/002-storitve-salona/plan.md). Prav tako nima indeksa na `category_id`: dejanski indeks je samo na `salon_id`.
+
 ---
 
 ### 3.9 WorkingHours
