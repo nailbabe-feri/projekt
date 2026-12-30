@@ -1,6 +1,7 @@
 import { X } from "lucide-react"
 import type { ServiceSlot } from "../lib/api"
 import { formatSlot } from "../lib/slots"
+import { Button } from "./ui/button"
 
 interface SlotListProps {
   slots: ServiceSlot[]
@@ -19,15 +20,17 @@ export function SlotList({ slots, onRemove, isRemoveDisabled }: SlotListProps) {
           <li key={slot.id} className="flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-sm">
             {label}
             {onRemove && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 aria-label={`Odstrani termin ${label}`}
                 disabled={isRemoveDisabled}
                 onClick={() => onRemove(slot)}
-                className="rounded-sm p-0.5 text-muted-foreground hover:text-destructive disabled:opacity-50"
+                className="text-muted-foreground hover:text-destructive"
               >
-                <X aria-hidden="true" className="size-3.5" />
-              </button>
+                <X aria-hidden="true" />
+              </Button>
             )}
           </li>
         )

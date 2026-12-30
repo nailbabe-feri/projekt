@@ -96,22 +96,24 @@ export function SlotManager({ service, accessToken, onChange }: SlotManagerProps
           {errors.date && <FieldError>{errors.date}</FieldError>}
         </Field>
 
-        <Field data-invalid={Boolean(errors.time)} className="w-28">
+        <Field data-invalid={Boolean(errors.time)} className="w-auto">
           <FieldLabel htmlFor={timeId}>Ura</FieldLabel>
-          <Input
-            id={timeId}
-            name="time"
-            type="time"
-            value={values.time}
-            onChange={updateField("time")}
-            aria-invalid={Boolean(errors.time)}
-          />
+          <div className="flex gap-3">
+            <Input
+              id={timeId}
+              name="time"
+              type="time"
+              value={values.time}
+              onChange={updateField("time")}
+              aria-invalid={Boolean(errors.time)}
+              className="w-28"
+            />
+            <Button type="submit" variant="outline" disabled={isPending} className="text-foreground">
+              Dodaj termin
+            </Button>
+          </div>
           {errors.time && <FieldError>{errors.time}</FieldError>}
         </Field>
-
-        <Button type="submit" variant="outline" disabled={isPending} className="self-end">
-          Dodaj termin
-        </Button>
       </form>
 
       {requestError && (
