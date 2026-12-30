@@ -1,6 +1,6 @@
 # NailBabe 💅🏽
 
-[![CI/CD](https://github.com/oneInSlo/projekt/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/oneInSlo/projekt/actions/workflows/ci-cd.yml)
+[![CI/CD](https://github.com/nailbabe-feri/projekt/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/nailbabe-feri/projekt/actions/workflows/ci-cd.yml)
 
 NailBabe je načrt spletne platforme za iskanje lepotnih salonov in rezervacijo terminov pri nail artistih. Stranke lahko primerjajo salone po regiji in storitvah, pregledajo njihove profile ter rezervirajo termin z možnostjo priložitve inspiracijske fotografije. Saloni upravljajo storitve, ekipo, razpoložljivost in rezervacije.
 
@@ -182,6 +182,26 @@ Ločen workflow [`.github/workflows/agent-scan.yml`](.github/workflows/agent-sca
 - Odločitev o padcu sprejme workflow iz JSON izpisa: pade pri tveganju z oceno ≥ 600 (HIGH, CRITICAL) ali pri napaki pregleda (npr. dosežena dnevna omejitev brezplačnega Snyka).
 - Rezultat objavi kot komentar na PR (ob ponovnem zagonu ga posodobi), JSON in dnevnik pa shrani kot artefakt `agent-scan-results`.
 - Potrebuje GitHub Secret `SNYK_TOKEN` (API žeton iz https://app.snyk.io/account).
+
+### Agentna zanka (issue → PR → združitev)
+
+Odprt issue reši agent [Pullfrog](https://pullfrog.com) ([ADR 0011](docs/adr/0011-agentna-zanka-s-pullfrogom.md)):
+
+1. Človek issueju določi tip (Bug, Task, Feature) in velikost (`size:small`, `size:large`) ter v komentarju omeni `@pullfrog`.
+2. Agent po razdelku *Avtonomni način* v [`AGENTS.md`](AGENTS.md) izbere način dela, napiše rešitev in odpre PR s `Closes #N`.
+3. PR pregledata CI in ločen Pullfrogov zagon z drugim modelom, ki rezultat objavi kot check `pullfrog-approval`.
+4. Ob napaki [`agent-fix.yml`](.github/workflows/agent-fix.yml) sproži popravek, največ dvakrat. Nato PR dobi oznako `needs-human`.
+5. [`merge-policy.yml`](.github/workflows/merge-policy.yml) objavi obvezno preverbo `merge-policy`:
+
+| PR | Pogoj za združitev |
+|---|---|
+| Bug ali Task z oznako `size:small`, brez občutljivih datotek | uspešen CI in pregled brez težav, nato samodejno v Merge Queue |
+| Feature, `size:large`, `needs-human`, občutljive datoteke ali PR brez issueja | človekova potrditev (*Approve*) **zadnjega** commita, nato ga človek doda v vrsto |
+| PR človeka s pravico pisanja | uspešen CI, združi ga človek |
+
+Občutljive datoteke določa [`.github/CODEOWNERS`](.github/CODEOWNERS). Merge Queue pred združitvijo ponovno požene CI in `merge-policy` (dogodek `merge_group`). Človek lahko kadarkoli poseže: z *Request changes* ali oznako `needs-human` združitev ustavi (PR agenta, ki je že v vrsti, se iz nje odstrani), z *Approve* pa jo sprosti. PR, ki izpade iz vrste, samodejno ne gre več vanjo, dokler ga ne potrdi človek. Pri PR iz forka je po potrditvi treba workflow *Merge policy* zagnati ročno.
+
+Logika je v [`.github/scripts/`](.github/scripts) in ima teste (`node --test ".github/scripts/*.test.mjs"`). Workflowa potrebujeta GitHub Secret `AGENT_LOOP_TOKEN` (fine-grained žeton za ta repozitorij, dovoljenja *Contents*, *Pull requests*, *Issues* in *Actions*: read and write), ker dogodki vgrajenega `GITHUB_TOKEN` praviloma ne sprožijo drugih workflowov.
 
 ### E2E-testi
 

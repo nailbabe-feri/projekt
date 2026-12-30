@@ -94,7 +94,7 @@ Isti koraki tečejo v CI (`.github/workflows/ci-cd.yml`: lint → build → test
 
 ## Omejitve
 
-Pravila veljajo na dveh ravneh in so uveljavljena v `.claude/settings.json`.
+Pravila veljajo na dveh ravneh in so uveljavljena v `.claude/settings.json`. Za zagon prek Pullfroga glej še [Avtonomni način](#avtonomni-način-pullfrog).
 
 ### Prepovedano – tudi s potrditvijo ne (`deny`)
 
@@ -111,7 +111,52 @@ Pravila veljajo na dveh ravneh in so uveljavljena v `.claude/settings.json`.
 - `frontend/src/components/ui/` – generirane shadcn komponente.
 - `git commit` in `git push` – privzeto ju izvaja uporabnik sam; agent predlaga ukaze in sporočilo commita.
 
-### Hook – samodejni lint
+## Avtonomni način (Pullfrog)
+
+Velja **samo**, ko te na GitHubu zažene Pullfrog (omemba `@pullfrog` ali samodejni popravek) in uporabnika ni v pogovoru. Pri lokalnem delu veljajo pravila zgoraj brez izjem.
+
+### 1. Najprej preberi issue
+
+Pred delom preberi opis, komentarje, **tip** (Issue Type) in **oznako velikosti**. Če tip ali velikost manjka, dela ne začni: v komentarju napiši, kaj manjka.
+
+| Tip in velikost | Način dela |
+|---|---|
+| Bug ali Task, `size:small` | Najmanjša sprememba, ki reši issue, brez sprotnega preurejanja druge kode. Pri napaki v kodi dodaj test, ki bi jo ujel. |
+| Bug ali Task, `size:large` | Pred kodo v komentar na issue objavi načrt: vzrok, spremenjene datoteke, vrstni red, tveganja in seznam **»Kaj preveriti po spremembi«**. Seznam prepiši v opis PR in označi preverjeno. |
+| Feature, `size:small` | Skill `feature-spec`, kratki `spec.md`, `plan.md` in `tasks.md` (samo razdelki, ki jih sprememba potrebuje). |
+| Feature, `size:large` | Skill `feature-spec`, vsi dokumenti v polnem obsegu. |
+
+Če je delo očitno večje od oznake ali potrebuje funkcionalnost, ki je v projektu še ni, se ustavi in to napiši v komentar na issue.
+
+### 2. Potrditve
+
+Uporabnika ne moreš vprašati, zato potrditev iz razdelka `ask` nadomesti človeški pregled PR:
+
+- Commit in push sta dovoljena na **lastno vejo**, nikoli v `main`.
+- Občutljive datoteke (seznam je v `.github/CODEOWNERS`) spremeni samo, če issue brez tega ni rešljiv, in jih naštej v opisu PR. Tak PR vedno potrdi človek.
+- Pravila `deny` veljajo brez izjem. Skrivnosti, plačljive storitve in nastavitve GitHuba uredi človek: v PR napiši, kaj naj naredi.
+- Faz `feature-spec` ne ločuješ s čakanjem na potrditev. Odprta vprašanja zapiši v `spec.md` skupaj z izbrano predpostavko.
+- E2E-testov in brskalnika ne poganjaj, izvede jih CI. Če spremeniš besedilo ali tok, ki ga preverja `e2e/tests/`, posodobi tudi test.
+
+### 3. Pull request
+
+- En issue = en PR. V opisu je `Closes #N`, brez tega PR ne more biti samodejno združen.
+- V opisu navedi pognane ukaze in rezultate. Opis Feature PR sledi predlogi `pr-description.md`.
+- PR-ja ne združuj, ne odobri in ne spreminjaj oznak `size:*` in `needs-human` ali tipa issueja. O združitvi odloča `merge-policy`.
+
+### 4. Popravki
+
+Popravke sproži workflow `agent-fix`, največ **dvakrat** na PR, nato doda `needs-human`. Popravi samo navedene težave in pushaj na isto vejo. PR z oznako `needs-human` spreminjaj samo, če te v komentarju nanj pokliče človek.
+
+### 5. Ko pregleduješ PR
+
+Pregled je ločena vloga: kode ne spreminjaj in ne zagovarjaj odločitev avtorja.
+
+- Preveri, ali sprememba reši issue in njegove sprejemne kriterije, ali je v obsegu ter upošteva konvencije in teste iz tega dokumenta. Pri Feature preveri še skladnost s `spec.md`.
+- Vsaka težava, ki jo je treba popraviti pred združitvijo, je **P0 ali P1**. P2 je samo neobvezen predlog, ker združitve ne ustavi.
+- Če so testi izbrisani, preskočeni ali oslabljeni, je to P1.
+
+## Hook – samodejni lint
 
 Po vsakem `Edit`/`Write` datoteke v `backend/` (`.js`), `frontend/src/` (`.ts`, `.tsx`; brez `components/ui/`) ali `mcp-server/src/` (`.ts`) se zažene `eslint --fix` oziroma `oxlint --fix --deny-warnings` za to datoteko (`.claude/hooks/lint-changed-file.mjs`); pri oxlintu so tudi opozorila napaka. Če hook javi napako, jo popravi takoj.
 

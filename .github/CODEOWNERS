@@ -1,0 +1,39 @@
+# Občutljive datoteke: PR agenta, ki jih spremeni, vedno potrdi človek.
+# Seznam bere tudi .github/scripts/merge-policy.mjs (podprte so mape in polna imena, brez * in !).
+
+# Cevovod
+/.github/ @oneInSlo
+/.mega-linter.yml @oneInSlo
+/.jscpd.json @oneInSlo
+/.semgrep/ @oneInSlo
+eslint.config.js @oneInSlo
+.oxlintrc.json @oneInSlo
+vitest.config.js @oneInSlo
+vitest.config.ts @oneInSlo
+/frontend/vite.config.ts @oneInSlo
+/e2e/playwright.config.ts @oneInSlo
+
+# Agent
+/.claude/ @oneInSlo
+/.mcp.json @oneInSlo
+AGENTS.md @oneInSlo
+CLAUDE.md @oneInSlo
+
+# Odvisnosti, okolje in produkcijska baza
+package.json @oneInSlo
+package-lock.json @oneInSlo
+.env.example @oneInSlo
+Dockerfile @oneInSlo
+/docker-compose.yml @oneInSlo
+/backend/db/migrations/ @oneInSlo
+/backend/scripts/migrate.js @oneInSlo
+
+# Avtentikacija in zaščita poti
+/backend/src/middleware/ @oneInSlo
+/backend/src/routes/ @oneInSlo
+/backend/src/controllers/user.controller.js @oneInSlo
+/frontend/src/auth/ @oneInSlo
+/frontend/src/context/AuthContext.tsx @oneInSlo
+
+# Generirane komponente
+/frontend/src/components/ui/ @oneInSlo
