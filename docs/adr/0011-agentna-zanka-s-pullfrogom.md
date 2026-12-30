@@ -28,4 +28,4 @@ Izbrana možnost: **Pullfrog in lastna preverba `merge-policy`**. Vgrajena samod
 * Dobro: pravila so v kodi in imajo teste.
 * Slabo: zanka potrebuje osebni žeton `AGENT_LOOP_TOKEN`, ki ga je treba varovati in obnavljati.
 * Slabo: samodejna združitev na `main` sproži produkcijski deploy, zato je kakovost odvisna od testov in pregleda.
-* Slabo: definiciji workflowov pri dogodkih `pull_request_review` in `merge_group` prideta iz veje PR. Spremembe v `.github/` ustavi `merge-policy` ob `pull_request_target`, ki teče iz `main`, vendar to ni popolna zaščita pred namerno zlorabo. Pravilo *Require review from Code Owners* ni vklopljeno, ker edina lastnica svojih PR ne bi mogla potrditi.
+* Slabo: definicija `merge-policy` pri dogodkih `pull_request`, `pull_request_review` in `merge_group` pride iz veje PR. Dogodka `pull_request_target` ne uporabljamo, ker ga GitHub na javnih repozitorijih privzeto blokira. Zato se pravilo po koncu CI in Pullfrogovega zagona (`workflow_run`) vedno izračuna še z različico iz `main`. To ni popolna zaščita pred namerno zlorabo. Pravilo *Require review from Code Owners* ni vklopljeno, ker edina lastnica svojih PR ne bi mogla potrditi.
